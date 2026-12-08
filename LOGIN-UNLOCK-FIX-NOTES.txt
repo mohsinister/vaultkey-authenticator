@@ -1,0 +1,18 @@
+VaultKey login and trusted-device update
+
+Changes
+- Removed the separate vault-unlock screen and its duplicate password prompt.
+- Removed the old separate-vault-password migration form and previous-password field.
+- The Firebase login password now unlocks the encrypted vault immediately after successful sign-in.
+- Added “Trust this device and automatically unlock next time” to the login screen.
+- When enabled, the browser stores a device-specific non-extractable CryptoKey in IndexedDB and registers the device in Firestore.
+- On a later visit, an existing Firebase browser session plus a valid trusted-device record automatically restores the vault. Device revocation and vault reads run in parallel before the key is used.
+- If the browser has no trusted-device key, VaultKey returns to the sign-in screen rather than showing a separate vault-unlock page.
+- The earlier TOTP algorithm-name fix is retained.
+
+Important compatibility note
+This streamlined build no longer includes the old separate-vault-password migration UI. If an existing vault was encrypted with a password different from the Firebase account password, this build cannot unlock it using the Firebase password alone. Keep a backup and retain the compatible older build before upgrading such a vault.
+
+Verification
+- TypeScript TSX transpilation/syntax check passed for src/main.tsx.
+- A complete npm run build was not verified because npm dependency installation timed out in this environment. Run npm install and npm run build locally before deploying.

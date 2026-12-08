@@ -8,7 +8,7 @@ A React + TypeScript + Vite starter for a personal authenticator that generates 
 - Firebase Auth browser-local session persistence (Firebase session tokens are stored by the SDK; the account password is not stored by this app)
 - Client-side encrypted vault: random AES-256-GCM vault key, PBKDF2-SHA-256 (310,000 iterations) wrapping key, random salt/IVs
 - Firestore stores only encrypted vault payload and wrapped vault key
-- Trusted-device option using a non-extractable AES-GCM `CryptoKey` in IndexedDB to wrap the vault key; a trusted browser profile can reopen the vault without typing the vault password
+- Login-screen “Trust this device” option using a non-extractable AES-GCM `CryptoKey` in IndexedDB; trusted browser profiles automatically reopen the vault while the Firebase session remains active
 - Device registry with revocation UI
 - TOTP HMAC SHA-1/SHA-256/SHA-512, 6 or 8 digits, custom period
 - Manual secret entry and `otpauth://totp/...` QR scan
@@ -64,18 +64,17 @@ firebase deploy --only hosting
 
 `firebase.json` is included as a starting configuration.
 
-## Vault and account passwords
+## Sign-in, vault unlock, and trusted devices
 
-There are two distinct credentials:
+The Firebase account password is also used locally as the PBKDF2 input to unlock the encrypted vault. After a successful sign-in, the app opens the vault automatically; there is no separate vault-unlock screen or vault password prompt. The password is not saved by the app.
 
-- Firebase account password: used only for Firebase sign-in. The app does not write it to localStorage/IndexedDB. Firebase Auth persists its session credential to support account continuity.
-- Vault password: used to derive a wrapping key locally. It is never transmitted or saved. On a newly trusted browser/device, enter it once and optionally choose “Trust this device”.
-
-Trust stores a non-extractable Web Crypto key and a wrapped vault key in that browser profile's IndexedDB. This is a convenience feature, not a hardware-backed guarantee: malware, a compromised browser/profile, or malicious code delivered by the hosting origin may access secrets while the vault is open. Use a private browser profile on shared machines and revoke/forget devices when lost.
+On the login screen, select **Trust this device** to save a non-extractable Web Crypto device key and a wrapped vault key in that browser profile's IndexedDB. When Firebase restores its browser-local session on a later visit, VaultKey checks the trusted-device record and automatically unlocks the vault. If the device is not trusted, or its local data is cleared, sign in again with the Firebase account password. Trust is browser-profile scoped, not a hardware-backed guarantee.
 
 ## Recovery
 
-The vault password cannot be reset by Firebase. If it is forgotten, encrypted cloud data cannot be decrypted. Keep a tested encrypted backup and the vault password/recovery material safe. Importing an encrypted backup does not decrypt it; unlock with the original vault password.
+Firebase password changes or resets do not automatically re-wrap the vault key. If the Firebase password changes, the encrypted vault may no longer unlock until its key is re-wrapped using the previous password. Keep a tested encrypted backup. Importing a backup replaces the cloud vault and requires signing in with the password used to encrypt that backup.
+
+This streamlined build no longer includes the old separate-vault-password migration flow. Vaults that were encrypted using a different, separate vault password cannot be opened by this build using only the Firebase login password. Preserve the previous compatible build and a backup before upgrading such a vault.
 
 ## Important limitations / hardening before public production
 
@@ -87,5 +86,6 @@ The vault password cannot be reset by Firebase. If it is forgotten, encrypted cl
 - QR scanning requires camera permission and HTTPS or localhost. Some browsers may need camera selection or permission reset.
 - This project intentionally does not implement push approvals, passkeys, or account-provider-specific proprietary flows.
 
-## Single-password mode (modified build)
-This build uses the Firebase account password as the PBKDF2 input for vault-key wrapping, eliminating a separate vault password. The password is reauthenticated with Firebase before unlocking and is not persisted by the app. A trusted browser may retain a non-extractable IndexedDB device key for convenience. **Changing/resetting the Firebase password does not automatically re-encrypt the vault**; a password change must be performed while the old password is available and the vault key is rewrapped. Firebase password reset can therefore make an existing vault inaccessible without an encrypted recovery backup. Older vaults encrypted with a separate vault password require one-time migration using both the old vault password and current Firebase password. Do not use this mode without a tested encrypted backup.
+## Single-password mode
+
+The login password unlocks the vault automatically after Firebase authentication. The login screen offers an optional trusted-device setting for automatic unlock on later visits. This build intentionally omits the separate-password migration interface.
