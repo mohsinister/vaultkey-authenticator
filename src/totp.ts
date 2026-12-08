@@ -9,7 +9,8 @@ export function base32Decode(input:string):Uint8Array{
 }
 export function base32Encode(bytes:Uint8Array){let bits='';for(const b of bytes)bits+=b.toString(2).padStart(8,'0');let out='';for(let i=0;i<bits.length;i+=5)out+=alphabet[parseInt(bits.slice(i,i+5).padEnd(5,'0'),2)];return out;}
 export async function generateTotp(secret:string,algorithm:'SHA1'|'SHA256'|'SHA512'='SHA1',digits:6|8=6,period=30,now=Date.now()):Promise<string>{
- const key=await crypto.subtle.importKey('raw',toArrayBuffer(base32Decode(secret)),{name:'HMAC',hash:algorithm},false,['sign']);
+ const hashName:Record<'SHA1'|'SHA256'|'SHA512','SHA-1'|'SHA-256'|'SHA-512'>={SHA1:'SHA-1',SHA256:'SHA-256',SHA512:'SHA-512'};
+ const key=await crypto.subtle.importKey('raw',toArrayBuffer(base32Decode(secret)),{name:'HMAC',hash:hashName[algorithm]},false,['sign']);
  const counter=BigInt(Math.floor(now/1000/period));const msg=new Uint8Array(8);let n=counter;for(let i=7;i>=0;i--){msg[i]=Number(n&255n);n>>=8n;}
  const mac=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg));const offset=mac[mac.length-1]&15;const bin=((mac[offset]&127)<<24)|(mac[offset+1]<<16)|(mac[offset+2]<<8)|mac[offset+3];return String(bin%(10**digits)).padStart(digits,'0');
 }
