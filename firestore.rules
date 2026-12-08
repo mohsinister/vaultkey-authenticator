@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) { return request.auth != null && request.auth.uid == uid; }
+    match /users/{uid}/vault/{vaultId} {
+      allow read, create, update, delete: if signedInAs(uid);
+    }
+    match /users/{uid}/devices/{deviceId} {
+      allow read, create, update, delete: if signedInAs(uid);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

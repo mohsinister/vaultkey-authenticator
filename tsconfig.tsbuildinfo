@@ -1,0 +1,1 @@
+{"root":["./src/cloud.ts","./src/cryptovault.ts","./src/devicestore.ts","./src/firebase.ts","./src/main.tsx","./src/totp.ts","./src/vite-env.d.ts"],"version":"5.9.3"}
