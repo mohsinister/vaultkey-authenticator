@@ -1,7 +1,7 @@
 export interface Env {
   RECOVERY_KV: KVNamespace;
   MASTER_RECOVERY_KEY: string;
-  FIREBASE_PROJECT_ID: string;
+  FIREBASE_PROJECT_ID: string;\n  FIREBASE_WEB_API_KEY: string;
   APP_ORIGIN: string;
 }
 
@@ -141,12 +141,12 @@ async function provision(request: Request, env: Env, uid: string): Promise<Respo
   return result(request, env, { status: 'provisioned' }, 201);
 }
 
-async function recover(request: Request, env: Env, uid: string): Promise<Response> {
+async function recover(request: Request, env: Env, claims: FirebaseClaims): Promise<Response> {
   const body = await parseBody(request);
   if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 1024) {
     return result(request, env, { error: 'A new password of at least 8 characters is required' }, 400);
   }
-  const window = Math.floor(Date.now() / 600_000);
+  const verifyResponse = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_WEB_API_KEY}`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ email: claims.email, password: body.newPassword, returnSecureToken: false })\n  });\n  if (!verifyResponse.ok) return result(request, env, { error: 'The new password could not be verified against this Firebase account.' }, 401);\n  const verified = await verifyResponse.json() as { localId?: string; emailVerified?: boolean };\n  if (verified.localId !== claims.sub || verified.emailVerified !== true) return result(request, env, { error: 'Password verification did not match this verified account.' }, 401);\n\n  const window = Math.floor(Date.now() / 600_000);
   const rateKey = `rate:${uid}:${window}`;
   const count = Number(await env.RECOVERY_KV.get(rateKey) || 0);
   if (count >= 5) return result(request, env, { error: 'Too many recovery attempts. Try again in a few minutes.' }, 429);
@@ -193,7 +193,7 @@ export default {
       const claims = await firebaseClaims(request, env.FIREBASE_PROJECT_ID);
       const path = new URL(request.url).pathname;
       if (path === '/v1/provision') return await provision(request, env, claims.sub);
-      if (path === '/v1/recover') return await recover(request, env, claims.sub);
+      if (path === '/v1/recover') return await recover(request, env, claims);
       return result(request, env, { error: 'Not found' }, 404);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Recovery request failed';
