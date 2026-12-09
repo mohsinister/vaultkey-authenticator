@@ -1,0 +1,12 @@
+name = "vaultkey-recovery"
+main = "src/index.ts"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "RECOVERY_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+FIREBASE_PROJECT_ID = "REPLACE_WITH_FIREBASE_PROJECT_ID"
+APP_ORIGIN = "https://REPLACE_WITH_YOUR_VAULTKEY_DOMAIN"
