@@ -25,7 +25,7 @@ wrangler login
 wrangler kv namespace create RECOVERY_KV
 ```
 
-Copy the namespace ID from the command output into `wrangler.toml` in place of `REPLACE_WITH_KV_NAMESPACE_ID`. Set the Firebase project ID and exact production app origin in `wrangler.toml`.
+Copy the namespace ID from the command output into `wrangler.toml` in place of `REPLACE_WITH_KV_NAMESPACE_ID`. Set the Firebase project ID, Firebase Web API key (used only to verify that the supplied new password belongs to the authenticated Firebase account), and exact production app origin in `wrangler.toml`.
 
 Generate a random 32-byte master key and store it as a Worker secret. Do not commit it or put it in a `VITE_*` variable:
 
@@ -49,9 +49,9 @@ For local Worker development, set `APP_ORIGIN` to your local Vite origin (for ex
 All endpoints require an `Authorization: Bearer <Firebase ID token>` header and the exact configured `Origin`.
 
 - `POST /v1/provision` with `{ "vaultKey": "<base64 32-byte raw key>" }`: stores a recovery envelope once. A repeated request returns `already_provisioned` without replacing it.
-- `POST /v1/recover` with `{ "newPassword": "<new Firebase password>" }`: returns `salt`, `wrapIv`, `wrappedKey`, and `kdfIterations`. The client writes these values into its existing Firestore vault document.
+- `POST /v1/recover` with `{ "newPassword": "<new Firebase password>" }`: first verifies the password against Firebase Identity Toolkit for the authenticated UID, then returns `salt`, `wrapIv`, `wrappedKey`, and `kdfIterations`. The client writes these values into its existing Firestore vault document.
 
-Existing users must successfully unlock their vault once after deploying the Worker so the app can provision their recovery envelope. Users who have no provisioned envelope and have lost their old password cannot recover their existing vault. New accounts are provisioned automatically when their vault is created.
+Existing users must successfully unlock their vault once after deploying the Worker so the app can provision their recovery envelope. Until this first provisioning, they must retain their old password or an already trusted device; accounts already locked out before provisioning cannot be recovered automatically. Users who have no provisioned envelope and have lost their old password cannot recover their existing vault. New accounts are provisioned automatically when their vault is created.
 
 ## Important operational notes
 
