@@ -6,7 +6,7 @@ export interface Env {
   APP_ORIGIN: string;
 }
 
-type FirebaseClaims = { aud: string; iss: string; sub: string; exp: number; iat: number; email?: string; email_verified?: boolean };
+type FirebaseClaims = { aud: string; iss: string; sub: string; exp: number; iat: number; auth_time: number; email?: string; email_verified?: boolean };
 type RecoveryEnvelope = { version: 1; iv: string; ciphertext: string };
 const encoder = new TextEncoder();
 const ITERATIONS = 310_000;
@@ -105,6 +105,10 @@ async function provision(request: Request, env: Env, uid: string): Promise<Respo
 }
 
 async function recover(request: Request, env: Env, claims: FirebaseClaims): Promise<Response> {
+  // Require a recent interactive sign-in, not merely a long-lived restored session.
+  if (!claims.auth_time || Math.floor(Date.now() / 1000) - claims.auth_time > 600) {
+    return jsonResponse(request, env, { error: 'Sign in again before recovering your vault.' }, 401);
+  }
   const body = await readBody(request);
   if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 1024) {
     return jsonResponse(request, env, { error: 'A new password of at least 8 characters is required' }, 400);
