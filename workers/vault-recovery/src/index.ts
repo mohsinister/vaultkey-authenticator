@@ -89,9 +89,8 @@ async function provision(request: Request, env: Env, uid: string): Promise<Respo
   if (rawKey.length !== 32) return jsonResponse(request, env, { error: 'Invalid vault key' }, 400);
 
   const storageKey = 'vault:' + uid;
-  const existing = await env.RECOVERY_KV.get(storageKey);
-  if (existing) return jsonResponse(request, env, { status: 'already_provisioned' });
-
+  // Called only after this authenticated client has successfully unlocked its vault.
+  // Refreshing the envelope also supports vault restores and key rotation.
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const aad = encoder.encode(env.FIREBASE_PROJECT_ID + ':' + uid + ':vaultkey:v1');
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
