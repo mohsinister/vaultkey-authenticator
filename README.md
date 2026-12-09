@@ -49,7 +49,7 @@ npm run preview
 - Connect the Git repository to Cloudflare Pages.
 - Build command: `npm run build`
 - Output directory: `dist`
-- Add all `VITE_FIREBASE_*` variables in Pages → Settings → Variables.
+- Add all `VITE_FIREBASE_*` variables, including `VITE_RECOVERY_WORKER_URL`, in Pages → Settings → Variables.\n- Deploy the separate recovery Worker by following `workers/vault-recovery/README.md`. The Worker requires a Cloudflare KV namespace and a `MASTER_RECOVERY_KEY` Worker secret. Configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, and `APP_ORIGIN` in its `wrangler.toml`.
 - Use HTTPS (provided by Pages).
 
 Or deploy static output to Firebase Hosting:
