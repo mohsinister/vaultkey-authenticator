@@ -119,7 +119,7 @@ async function recover(request: Request, env: Env, claims: FirebaseClaims): Prom
   const passwordCheck = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + env.FIREBASE_WEB_API_KEY, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: claims.email, password: body.newPassword, returnSecureToken: false })
+    body: JSON.stringify({ email: claims.email, password: body.newPassword, returnSecureToken: true })
   });
   if (!passwordCheck.ok) return jsonResponse(request, env, { error: 'The supplied password could not be verified for this Firebase account' }, 401);
   const identity = await passwordCheck.json() as { localId?: string };
