@@ -4,7 +4,7 @@ A React + TypeScript + Vite starter for a personal authenticator that generates 
 
 ## Features in this starter
 
-- Firebase email/password account authentication
+- Firebase email/password account authentication with mandatory email verification for new accounts
 - Firebase Auth browser-local session persistence (Firebase session tokens are stored by the SDK; the account password is not stored by this app)
 - Client-side encrypted vault: random AES-256-GCM vault key, PBKDF2-SHA-256 (310,000 iterations) wrapping key, random salt/IVs
 - Firestore stores only encrypted vault payload and wrapped vault key
@@ -72,7 +72,11 @@ On the login screen, select **Trust this device** to save a non-extractable Web 
 
 ## Recovery
 
-Firebase password changes or resets do not automatically re-wrap the vault key. If the Firebase password changes, the encrypted vault may no longer unlock until its key is re-wrapped using the previous password. Keep a tested encrypted backup. Importing a backup replaces the cloud vault and requires signing in with the password used to encrypt that backup.
+A separate Cloudflare Worker provides automatic password-reset recovery while keeping the vault encrypted in Firestore. The Worker verifies Firebase ID tokens and the new password, then re-wraps the user's existing vault key with the new password. It stores a per-user encrypted recovery envelope in Cloudflare KV, protected by a Worker-only master secret. The raw vault key is never returned to the browser during recovery.
+
+Deploy the Worker using `workers/vault-recovery/README.md`, set `VITE_RECOVERY_WORKER_URL` in Cloudflare Pages, and configure the Worker with the Firebase project ID, Firebase Web API key, app origin, KV namespace, and `MASTER_RECOVERY_KEY` secret. Existing users must sign in successfully once after deployment so their vault key can be provisioned. Users who have already lost their old password before provisioning cannot be recovered automatically.
+
+This recovery design is not zero-knowledge: the Worker can decrypt recovery envelopes. Protect the Cloudflare account and master secret carefully. Keep a tested encrypted backup. Importing a backup replaces the cloud vault and requires the password used to encrypt that backup.
 
 This streamlined build no longer includes the old separate-vault-password migration flow. Vaults that were encrypted using a different, separate vault password cannot be opened by this build using only the Firebase login password. Preserve the previous compatible build and a backup before upgrading such a vault.
 
