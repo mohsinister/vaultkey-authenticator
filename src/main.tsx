@@ -12,7 +12,7 @@ if('serviceWorker' in navigator && import.meta.env.PROD) {
    .catch(error => console.warn('VaultKey service worker update check failed:', error));
  });
 }
-function friendlyAuthError(error:any,fallback='Something went wrong. Please try again.'){const code=String(error?.code||'');if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(code))return 'Incorrect email or password.';if(code==='auth/invalid-email')return 'Please enter a valid email address.';if(code==='auth/user-disabled')return 'This account has been disabled. Contact support.';if(code==='auth/too-many-requests')return 'Too many attempts. Please wait a while and try again.';if(code==='auth/network-request-failed')return 'Network error. Check your internet connection and try again.';if(code==='auth/weak-password')return 'Choose a stronger password.';if(code==='auth/requires-recent-login')return 'Please sign out and sign in again before changing your password.';if(code==='auth/email-already-in-use')return 'An account already exists with this email address.';return error?.message||fallback;}
+function friendlyAuthError(error:any,fallback='Something went wrong. Please try again.'){const code=String(error?.code||'');if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(code))return 'Incorrect email or password.';if(code==='auth/invalid-email')return 'Please enter a valid email address.';if(code==='auth/user-disabled')return 'This account has been disabled. Contact support.';if(code==='auth/too-many-requests')return 'Too many attempts. Please wait a while and try again.';if(code==='auth/network-request-failed')return 'Network error. Check your internet connection and try again.';if(code==='auth/weak-password')return 'Choose a stronger password.';if(code==='auth/requires-recent-login')return 'Please sign out and sign in again before changing your password.';if(code==='auth/email-already-in-use')return 'An account already exists with this email address.';return fallback;}
 function friendlyAppError(error:any,fallback='Something went wrong. Please try again.'){
  const code=String(error?.code||'').toLowerCase();
  if(code.startsWith('auth/'))return friendlyAuthError(error,fallback);
@@ -47,7 +47,7 @@ function App(){const[theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.g
 }/* A persisted Firebase session without a trusted-device key cannot decrypt the vault. Return to the login screen instead of showing a separate vault-unlock form. */await signOut(auth);}catch(e:any){if(check===authCheck){
  setUnlocked(false);setVaultKey(null);setAccounts([]);
  if(pending){
-  if(String(e?.message||'').startsWith('RECOVERY_SETUP_UNAVAILABLE:')){setRestoreError(String(e.message).replace('RECOVERY_SETUP_UNAVAILABLE: ',''));}else{setError(friendlyAppError(e,'Could not unlock the vault. Check your password and connection.'));await signOut(auth).catch(()=>{});}
+  if(String(e?.message||'').startsWith('RECOVERY_SETUP_UNAVAILABLE:')){setRestoreError(String(e.message).replace('RECOVERY_SETUP_UNAVAILABLE: ',''));}else{setRestoreError(friendlyAppError(e,'Could not finish opening the vault. Your sign-in has been kept. Check your connection and retry.'));}
  }else{
   setRestoreError('Could not restore this trusted device: '+friendlyAppError(e,'Please check your connection and retry.')+' Your sign-in and local trusted-device record have been kept.');
  }
