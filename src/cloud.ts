@@ -28,9 +28,7 @@ export async function deviceRevoked(uid:string,id:string):Promise<boolean|null>{
 }
 export async function listDevices(uid:string){
  const s=await getDocs(collection(db,'users',uid,'devices'));
- const cutoff=Date.now()-5*60*1000;
- const millis=(value:any)=>typeof value?.toMillis==='function'?value.toMillis():value instanceof Date?value.getTime():typeof value==='number'?value:0;
- // Show only non-revoked devices that have checked in during the last five minutes.
- return s.docs.map(d=>({id:d.id,...d.data()})).filter((d:any)=>d.revoked!==true&&millis(d.lastSeen)>=cutoff);
+ // Keep every trusted device in the list. Activity is shown separately in the UI.
+ return s.docs.map(d=>({id:d.id,...d.data()})).filter((d:any)=>d.revoked!==true);
 }
 export async function revokeDevice(uid:string,id:string){await updateDoc(doc(db,'users',uid,'devices',id),{revoked:true,revokedAt:serverTimestamp()});}
