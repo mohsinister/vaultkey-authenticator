@@ -58,7 +58,7 @@ function App(){const[theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.g
  if(!active||snap.metadata.fromCache)return;
  if(!snap.exists()||snap.data().revoked===true){
   active=false;
-  setUnlocked(false);setTrustedSession(false);setVaultKey(null);setAccounts([]);setCodes([]);
+  setUnlocked(false);setTrustedSession(false);setVaultKey(null);setAccounts([]);setCodes({});
   removeTrusted(user.uid).catch(()=>{});
   setError('This device was revoked from your trusted-device list.');
   void signOut(auth);
